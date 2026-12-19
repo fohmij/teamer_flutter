@@ -1358,22 +1358,17 @@ class _PlayerStatsBottomSheet extends StatelessWidget {
     if (sortedGames.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 28,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
         decoration: BoxDecoration(
-          color: isDark
-              ? AppTheme.navigationBarDark
-              : Colors.white,
+          color: isDark ? AppTheme.navigationBarDark : Colors.white,
           borderRadius: BorderRadius.circular(4),
         ),
         child: Text(
           'Noch kein Verlauf verfügbar',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppTheme.grey600,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: AppTheme.grey600),
         ),
       );
     }
@@ -1382,9 +1377,7 @@ class _PlayerStatsBottomSheet extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
       decoration: BoxDecoration(
-        color: isDark
-            ? AppTheme.navigationBarDark
-            : Colors.white,
+        color: isDark ? AppTheme.navigationBarDark : Colors.white,
         borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
@@ -1393,45 +1386,28 @@ class _PlayerStatsBottomSheet extends StatelessWidget {
           Text(
             'Kumulierte Gewinnquote nach jedem Spiel',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 12,
-                  color: AppTheme.grey600,
-                ),
+              fontSize: 12,
+              color: AppTheme.grey600,
+            ),
           ),
           const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final chartWidth = sortedGames.length <= 6
-                  ? constraints.maxWidth
-                  : sortedGames.length * 48.0;
-
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: chartWidth,
-                  height: 220,
-                  child: CustomPaint(
-                    painter: _WinRateChartPainter(
-                      values: winRateHistory,
-                      gameNames: sortedGames
-                          .map((game) => game.name)
-                          .toList(),
-                      lineColor: isDark
-                          ? AppTheme.btnBlue2
-                          : AppTheme.primaryBlue,
-                      gridColor: isDark
-                          ? AppTheme.grey600.withValues(alpha: 0.35)
-                          : AppTheme.grey400.withValues(alpha: 0.45),
-                      textColor: isDark
-                          ? AppTheme.grey400
-                          : AppTheme.grey600,
-                      pointFillColor: isDark
-                          ? AppTheme.navigationBarDark
-                          : Colors.white,
-                    ),
-                  ),
-                ),
-              );
-            },
+          SizedBox(
+            width: double.infinity,
+            height: 220,
+            child: CustomPaint(
+              painter: _WinRateChartPainter(
+                values: winRateHistory,
+                gameNames: sortedGames.map((game) => game.name).toList(),
+                lineColor: isDark ? AppTheme.btnBlue2 : AppTheme.primaryBlue,
+                gridColor: isDark
+                    ? AppTheme.grey600.withValues(alpha: 0.35)
+                    : AppTheme.grey400.withValues(alpha: 0.45),
+                textColor: isDark ? AppTheme.grey400 : AppTheme.grey600,
+                pointFillColor: isDark
+                    ? AppTheme.navigationBarDark
+                    : Colors.white,
+              ),
+            ),
           ),
         ],
       ),
@@ -1799,6 +1775,7 @@ class _WinRateChartPainter extends CustomPainter {
 
     final plotWidth = size.width - leftPadding - rightPadding;
     final plotHeight = size.height - topPadding - bottomPadding;
+    if (plotWidth <= 0 || plotHeight <= 0) return;
 
     final gridPaint = Paint()
       ..color = gridColor
@@ -1832,20 +1809,14 @@ class _WinRateChartPainter extends CustomPainter {
       final textPainter = TextPainter(
         text: TextSpan(
           text: label,
-          style: TextStyle(
-            color: textColor,
-            fontSize: 10,
-          ),
+          style: TextStyle(color: textColor, fontSize: 10),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
 
       textPainter.paint(
         canvas,
-        Offset(
-          leftPadding - textPainter.width - 6,
-          y - textPainter.height / 2,
-        ),
+        Offset(leftPadding - textPainter.width - 6, y - textPainter.height / 2),
       );
     }
 
@@ -1872,9 +1843,17 @@ class _WinRateChartPainter extends CustomPainter {
       canvas.drawPath(path, linePaint);
     }
 
-    for (final point in points) {
-      canvas.drawCircle(point, 5.0, pointBorderPaint);
-      canvas.drawCircle(point, 2.4, pointFillPaint);
+    // Die Linie enthält immer alle Spiele, auch wenn die Marker zu dicht liegen.
+    final spacing = points.length == 1
+        ? plotWidth
+        : plotWidth / (points.length - 1);
+    final radius = (spacing * 0.4).clamp(2.0, 5.0).toDouble();
+    final markers = spacing < 5 && points.length > 1
+        ? [points.first, points.last]
+        : points;
+    for (final point in markers) {
+      canvas.drawCircle(point, radius, pointBorderPaint);
+      canvas.drawCircle(point, radius * 0.48, pointFillPaint);
     }
 
     if (gameNames.isNotEmpty) {
@@ -1911,15 +1890,12 @@ class _WinRateChartPainter extends CustomPainter {
     final textPainter = TextPainter(
       text: TextSpan(
         text: label,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-        ),
+        style: TextStyle(color: color, fontSize: 10),
       ),
       textDirection: TextDirection.ltr,
       maxLines: 1,
       ellipsis: '…',
-    )..layout(maxWidth: 86);
+    )..layout(maxWidth: ((canvasWidth - 8) / 2).clamp(0.0, 86.0).toDouble());
 
     final desiredX = centerX - textPainter.width / 2;
     final clampedX = desiredX

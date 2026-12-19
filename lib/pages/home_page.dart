@@ -13,6 +13,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   var currentPageIndex = 1;
+  bool _searching = false;
+  String _query = '';
 
   var appBarTitle = 'Events & Scoreboard';
 
@@ -36,10 +38,11 @@ class _HomePageState extends State<HomePage> {
     final bottomSystemInset = MediaQuery.viewPaddingOf(context).bottom;
     return Scaffold(
       appBar: AppBar(
-        scrolledUnderElevation: 0, // Damit es die Farbe nicht änder wenn man die Playersliste nach unten Scrollt
+        scrolledUnderElevation:
+            0, // Damit es die Farbe nicht änder wenn man die Playersliste nach unten Scrollt
         backgroundColor: isDark
-                  ? AppTheme.navigationBarDark
-                  : AppTheme.navigationBarLight,
+            ? AppTheme.navigationBarDark
+            : AppTheme.navigationBarLight,
         // backgroundColor: currentPageIndex == 0
         //     ? (isDark
         //           ? AppTheme.navigationBarDark
@@ -47,7 +50,17 @@ class _HomePageState extends State<HomePage> {
         //     : (isDark
         //           ? AppTheme.backgroundColorDark
         //           : AppTheme.backgroundColorLight),
-        title: Text(appBarTitle, style: Theme.of(context).textTheme.titleLarge),
+        title: _searching
+            ? TextField(
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  hintText: 'Spieler suchen',
+                  border: InputBorder.none,
+                ),
+                onChanged: (value) => setState(() => _query = value),
+              )
+            : Text(appBarTitle, style: Theme.of(context).textTheme.titleLarge),
         actions: currentPageIndex == 1
             ? [
                 Padding(
@@ -59,9 +72,23 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ]
-            : null,
+            : [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: IconButton(
+                    tooltip: _searching ? 'Suche schließen' : 'Spieler suchen',
+                    icon: Icon(_searching ? Icons.close : Icons.search),
+                    onPressed: () => setState(() {
+                      _searching = !_searching;
+                      _query = '';
+                    }),
+                  ),
+                ),
+              ],
       ),
-      body: [TeamSelectPage(), StatsPage()][currentPageIndex],
+      body: currentPageIndex == 0
+          ? TeamSelectPage(searchQuery: _query)
+          : StatsPage(),
       // Der Seiteninhalt endet oberhalb der Navigationsleiste. So koennen
       // innere Scaffolds ihre Floating Action Buttons korrekt positionieren.
       extendBody: false,
@@ -105,7 +132,10 @@ class _HomePageState extends State<HomePage> {
             ],
             selectedIndex: currentPageIndex,
             onDestinationSelected: (int index) {
+              if (index == currentPageIndex) return;
               setState(() {
+                _searching = false;
+                _query = '';
                 currentPageIndex = index;
                 updateAppBarTitle();
               });

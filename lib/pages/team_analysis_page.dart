@@ -74,8 +74,8 @@ class _TeamAnalysisPageState extends State<TeamAnalysisPage> {
     final players = await _databaseService.getPlayersWithStatsFromGames(
       maxGamesPerPlayer: appSettingsController.value.maxGamesForStats,
     );
-    final hasSavedSnapshot =
-        await _databaseService.hasSavedTeamAnalysisSnapshot();
+    final hasSavedSnapshot = await _databaseService
+        .hasSavedTeamAnalysisSnapshot();
 
     final teamA = players
         .where((player) => player.status == 1 && player.team == 0)
@@ -148,7 +148,9 @@ class _TeamAnalysisPageState extends State<TeamAnalysisPage> {
       if (!restored) {
         setState(() => _hasSavedSnapshot = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Noch keine Teamaufteilung gespeichert.')),
+          const SnackBar(
+            content: Text('Noch keine Teamaufteilung gespeichert.'),
+          ),
         );
         return;
       }
@@ -201,7 +203,7 @@ class _TeamAnalysisPageState extends State<TeamAnalysisPage> {
           });
 
       final alternatives = canReuse
-          ? precomputed!
+          ? precomputed
           : await findOptimalTeamSplits(
               players,
               minGamesForFullWeight: minGames,
@@ -746,6 +748,7 @@ class _TeamAnalysisPageState extends State<TeamAnalysisPage> {
       return;
     }
 
+    var query = '';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -754,180 +757,225 @@ class _TeamAnalysisPageState extends State<TeamAnalysisPage> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            final availablePlayers = List<Player>.from(_availablePlayers);
+            final availablePlayers = _availablePlayers
+                .where((p) => p.name.toLowerCase().contains(query))
+                .toList();
 
-            return DraggableScrollableSheet(
-              initialChildSize: 0.72,
-              minChildSize: 0.4,
-              maxChildSize: 0.92,
-              expand: false,
-              builder: (context, scrollController) {
-                return Container(
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppTheme.backgroundColorDark
-                        : AppTheme.backgroundColorLight,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(20),
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: DraggableScrollableSheet(
+                initialChildSize: 0.72,
+                minChildSize: 0.4,
+                maxChildSize: 0.92,
+                expand: false,
+                builder: (context, scrollController) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppTheme.backgroundColorDark
+                          : AppTheme.backgroundColorLight,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(20),
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 10),
-                      Container(
-                        width: 44,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: AppTheme.grey600.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 16, 10, 12),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: color,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '$title Spieler hinzufügen',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodyLarge,
-                                  ),
-                                  Text(
-                                    '${availablePlayers.length} nicht ausgewählt',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(color: AppTheme.grey600),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Schließen',
-                              onPressed: () => Navigator.of(sheetContext).pop(),
-                              icon: const Icon(Icons.close),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      Expanded(
-                        child: availablePlayers.isEmpty
-                            ? Center(
-                                child: Text(
-                                  'Keine weiteren Spieler verfügbar.',
-                                  style: Theme.of(context).textTheme.labelSmall,
-                                ),
-                              )
-                            : ListView.separated(
-                                controller: scrollController,
-                                itemCount: availablePlayers.length,
-                                separatorBuilder: (_, __) => Divider(
-                                  height: 1,
-                                  indent: 18,
-                                  endIndent: 18,
-                                  color: AppTheme.grey400.withValues(
+                    child: CustomScrollView(
+                      controller: scrollController,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Column(
+                            children: [
+                              const SizedBox(height: 10),
+                              Container(
+                                width: 44,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.grey600.withValues(
                                     alpha: 0.45,
                                   ),
+                                  borderRadius: BorderRadius.circular(100),
                                 ),
-                                itemBuilder: (context, index) {
-                                  final player = availablePlayers[index];
-                                  final isUpdating = _updatingPlayerIds
-                                      .contains(player.id);
-
-                                  return ListTile(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 18,
-                                      vertical: 0,
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  18,
+                                  16,
+                                  10,
+                                  12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 10,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        color: color,
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
                                     ),
-                                    title: Text(
-                                      player.name,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w500,
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '$title Spieler hinzufügen',
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodyLarge,
                                           ),
-                                    ),
-                                    subtitle: Text(
-                                      'S ges.: ${player.gamesPlayedOverall} | ${_winRateText(player)}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                            color: AppTheme.grey600,
-                                            fontSize: 12,
-                                          ),
-                                    ),
-                                    trailing: isUpdating
-                                        ? const SizedBox(
-                                            width: 22,
-                                            height: 22,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : SizedBox(
-                                            width: 38,
-                                            height: 38,
-                                            child: IconButton(
-                                              tooltip: 'Zu $title hinzufügen',
-                                              style: TextButton.styleFrom(
-                                                backgroundColor: color,
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
+                                          Text(
+                                            query.isEmpty
+                                                ? '${availablePlayers.length} nicht ausgewählt'
+                                                : '${availablePlayers.length} Treffer',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  color: AppTheme.grey600,
                                                 ),
-                                              ),
-                                              onPressed: () async {
-                                                await _addPlayerToTeam(
-                                                  player,
-                                                  team,
-                                                );
-                                                if (!sheetContext.mounted) {
-                                                  return;
-                                                }
-                                                setSheetState(() {});
-                                              },
-                                              icon: const Icon(
-                                                Icons.add,
-                                                color: Colors.white,
-                                                size: 20,
-                                              ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Schließen',
+                                      onPressed: () =>
+                                          Navigator.of(sheetContext).pop(),
+                                      icon: const Icon(Icons.close),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  18,
+                                  0,
+                                  18,
+                                  12,
+                                ),
+                                child: TextField(
+                                  textInputAction: TextInputAction.search,
+                                  decoration: const InputDecoration(
+                                    hintText: 'Spieler suchen',
+                                    prefixIcon: Icon(Icons.search),
+                                    isDense: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  onChanged: (value) => setSheetState(() {
+                                    query = value.trim().toLowerCase();
+                                  }),
+                                ),
+                              ),
+                              const Divider(height: 1),
+                            ],
+                          ),
+                        ),
+                        if (availablePlayers.isEmpty)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                _availablePlayers.isEmpty
+                                    ? 'Keine weiteren Spieler verfügbar.'
+                                    : 'Keine Treffer',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ),
+                          )
+                        else
+                          SliverList.separated(
+                            itemCount: availablePlayers.length,
+                            separatorBuilder: (_, __) => Divider(
+                              height: 1,
+                              indent: 18,
+                              endIndent: 18,
+                              color: AppTheme.grey400.withValues(alpha: 0.45),
+                            ),
+                            itemBuilder: (context, index) {
+                              final player = availablePlayers[index];
+                              final isUpdating = _updatingPlayerIds.contains(
+                                player.id,
+                              );
+
+                              return ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 0,
+                                ),
+                                title: Text(
+                                  player.name,
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                ),
+                                subtitle: Text(
+                                  'S ges.: ${player.gamesPlayedOverall} | ${_winRateText(player)}',
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: AppTheme.grey600,
+                                        fontSize: 12,
+                                      ),
+                                ),
+                                trailing: isUpdating
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : SizedBox(
+                                        width: 38,
+                                        height: 38,
+                                        child: IconButton(
+                                          tooltip: 'Zu $title hinzufügen',
+                                          style: TextButton.styleFrom(
+                                            backgroundColor: color,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
                                             ),
                                           ),
-                                    onTap: isUpdating
-                                        ? null
-                                        : () async {
+                                          onPressed: () async {
                                             await _addPlayerToTeam(
                                               player,
                                               team,
                                             );
-                                            if (!sheetContext.mounted) return;
+                                            if (!sheetContext.mounted) {
+                                              return;
+                                            }
                                             setSheetState(() {});
                                           },
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                                          icon: const Icon(
+                                            Icons.add,
+                                            color: Colors.white,
+                                            size: 20,
+                                          ),
+                                        ),
+                                      ),
+                                onTap: isUpdating
+                                    ? null
+                                    : () async {
+                                        await _addPlayerToTeam(player, team);
+                                        if (!sheetContext.mounted) return;
+                                        setSheetState(() {});
+                                      },
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             );
           },
         );
@@ -1021,7 +1069,8 @@ class _TeamAnalysisPageState extends State<TeamAnalysisPage> {
                             onRestoreTeam: _restoreTeamSnapshot,
                             hasSavedTeam: _hasSavedSnapshot,
                             snapshotBusy: _snapshotBusy,
-                            canSaveTeam: _canUseSnapshot &&
+                            canSaveTeam:
+                                _canUseSnapshot &&
                                 (_teamA.isNotEmpty || _teamB.isNotEmpty),
                           ),
                           const SizedBox(height: 14),
@@ -1460,7 +1509,9 @@ class _SummaryCard extends StatelessWidget {
                   child: SizedBox(
                     height: 40,
                     child: FilledButton(
-                      onPressed: canSaveTeam && !snapshotBusy ? onSaveTeam : null,
+                      onPressed: canSaveTeam && !snapshotBusy
+                          ? onSaveTeam
+                          : null,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppTheme.primaryBlue,
                         foregroundColor: Colors.white,
@@ -1478,7 +1529,8 @@ class _SummaryCard extends StatelessWidget {
                   child: SizedBox(
                     height: 40,
                     child: OutlinedButton(
-                      onPressed: hasSavedTeam &&
+                      onPressed:
+                          hasSavedTeam &&
                               !snapshotBusy &&
                               !switching &&
                               !reoptimizing

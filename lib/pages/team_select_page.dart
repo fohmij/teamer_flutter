@@ -10,7 +10,9 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 
 class TeamSelectPage extends StatefulWidget {
-  const TeamSelectPage({super.key});
+  const TeamSelectPage({super.key, this.searchQuery = ''});
+
+  final String searchQuery;
 
   @override
   State<TeamSelectPage> createState() => _TeamSelectPageState();
@@ -48,6 +50,12 @@ class _TeamSelectPageState extends State<TeamSelectPage> {
         }
 
         final players = snapshot.data!;
+        final query = widget.searchQuery.trim().toLowerCase();
+        final visiblePlayers = query.isEmpty
+            ? players
+            : players
+                  .where((p) => p.name.toLowerCase().contains(query))
+                  .toList();
         final selectedCount = players.where((p) => p.status == 1).length;
         final enoughPlayers = selectedCount >= 2;
         final notTooManyPlayers = selectedCount <= _maxSelectedPlayers;
@@ -56,7 +64,9 @@ class _TeamSelectPageState extends State<TeamSelectPage> {
 
         return _TeamSelectScaffold(
           header: _buildHeader(players, selectedCount),
-          playersList: _buildPlayersList(players),
+          playersList: query.isNotEmpty && visiblePlayers.isEmpty
+              ? const Expanded(child: Center(child: Text('Keine Treffer')))
+              : _buildPlayersList(visiblePlayers),
           floatingActionButton: _buildFloatingActionButtons(
             enoughPlayers: enoughPlayers,
             notTooManyPlayers: notTooManyPlayers,
@@ -94,7 +104,10 @@ class _TeamSelectPageState extends State<TeamSelectPage> {
               const SizedBox(width: 15),
               Text('Name', style: Theme.of(context).textTheme.labelMedium),
               const Spacer(),
-              _buildSelectAllControl(),
+              if (widget.searchQuery.trim().isEmpty)
+                _buildSelectAllControl()
+              else
+                const SizedBox(height: 48),
             ],
           ),
         ),
@@ -136,6 +149,7 @@ class _TeamSelectPageState extends State<TeamSelectPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
       child: ListView.separated(
+        key: ValueKey(widget.searchQuery.trim().toLowerCase()),
         itemCount: players.length + 2,
         separatorBuilder: (context, index) {
           return Divider(
@@ -190,6 +204,7 @@ class _TeamSelectPageState extends State<TeamSelectPage> {
         ),
       ),
       child: Slidable(
+        key: ValueKey(player.id),
         startActionPane: ActionPane(
           extentRatio: 0.2,
           motion: const StretchMotion(),
@@ -794,9 +809,10 @@ class _ScanFloatingButton extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SizedBox(height: 5,),
+            SizedBox(height: 5),
             Icon(
-              Icons.document_scanner_outlined, size: 21, 
+              Icons.document_scanner_outlined,
+              size: 21,
               color: isDark ? Colors.white : Colors.black,
             ),
             Text(
