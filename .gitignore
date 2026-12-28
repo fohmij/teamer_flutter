@@ -46,3 +46,9 @@ app.*.map.json
 
 # Obsidian
 .obsidian/
+
+# Android signing keys
+**/key.properties
+*.jks
+*.keystore
+

@@ -21,7 +21,11 @@ Die App unterstützt **Light- und Darkmode** 🌞🌙 und ermöglicht es, Spiele
 
 ## 📲 Download
 
-[App Release APK herunterladen](https://github.com/fohmij/teamer_flutter/releases/tag/v0.1.0)
+Die aktuellste signierte Android-APK findest du immer im neuesten GitHub Release:
+
+👉 **[Aktuelle Version herunterladen (Latest Release)](https://github.com/fohmij/teamer_flutter/releases/latest)**
+
+*(Unter „Assets“ die Datei `teamer-v*.apk` antippen, herunterladen und auf Android installieren.)*
 
 ---
 
