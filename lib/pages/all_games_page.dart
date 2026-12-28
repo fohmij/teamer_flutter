@@ -15,8 +15,8 @@ class _AllGamesPageState extends State<AllGamesPage> {
   final DatabaseService _databaseService = DatabaseService.instance;
   late Future<List<Game>> _gamesFuture;
 
-  int? _sortColumnIndex;
-  bool _sortAscending = true;
+  int? _sortColumnIndex = 0;
+  bool _sortAscending = false;
 
   @override
   void initState() {
@@ -45,7 +45,12 @@ class _AllGamesPageState extends State<AllGamesPage> {
 
     sortedGames.sort((a, b) {
       final result = switch (sortColumnIndex) {
-        0 => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        0 => () {
+          final nameCompare = a.name.toLowerCase().compareTo(
+            b.name.toLowerCase(),
+          );
+          return nameCompare != 0 ? nameCompare : a.id.compareTo(b.id);
+        }(),
         1 => _playerCount(a).compareTo(_playerCount(b)),
         _ => 0,
       };

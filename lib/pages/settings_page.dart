@@ -440,36 +440,61 @@ class _SettingsPageState extends State<SettingsPage> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Backup wiederherstellen?'),
-        scrollable: true,
-        content: Text(
-          'Backup vom ${_formatBackupDate(backup.createdAt)}\n'
-          '${backup.playerCount} Spieler · ${backup.gameCount} Spiele\n\n'
-          'Ersetzt Spieler und Spiele'
-          '${backup.includesAppData ? ", Einstellungen und Event samt Bild" : ""}'
-          '${backup.formatVersion >= 3 ? " sowie die gespeicherte Teamaufteilung" : ""}. '
-          'Vorher wird der aktuelle Stand lokal gesichert.\n\n'
-          'Bei „Abbrechen“ bleiben die aktuellen Daten unverändert.',
-        ),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onSurface,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Abbrechen'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Wiederherstellen',
-              style: TextStyle(color: Colors.white),
+      builder: (dialogContext) {
+        final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          title: Text(
+            'Backup wiederherstellen?',
+            style: Theme.of(dialogContext).textTheme.bodyLarge?.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
             ),
           ),
-        ],
-      ),
+          scrollable: true,
+          content: Text(
+            'Backup vom ${_formatBackupDate(backup.createdAt)}\n'
+            '${backup.playerCount} Spieler · ${backup.gameCount} Spiele\n\n'
+            'Ersetzt Spieler und Spiele'
+            '${backup.includesAppData ? ", Einstellungen und Event samt Bild" : ""}'
+            '${backup.formatVersion >= 3 ? " sowie die gespeicherte Teamaufteilung" : ""}. '
+            'Vorher wird der aktuelle Stand lokal gesichert.\n\n'
+            'Bei „Abbrechen“ bleiben die aktuellen Daten unverändert.',
+            style: Theme.of(dialogContext).textTheme.labelSmall?.copyWith(
+              fontSize: 14,
+              height: 1.45,
+              color: isDark ? AppTheme.grey200 : AppTheme.grey800,
+            ),
+          ),
+          actions: [
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(dialogContext).colorScheme.onSurface,
+                side: BorderSide(
+                  color: isDark ? AppTheme.grey600 : AppTheme.grey400,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Abbrechen', style: TextStyle(fontSize: 14)),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text(
+                'Wiederherstellen',
+                style: TextStyle(color: Colors.white, fontSize: 14),
+              ),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted || _backupBusy) return;
 
@@ -506,31 +531,56 @@ class _SettingsPageState extends State<SettingsPage> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Backup löschen?'),
-        content: Text(
-          'Soll die Sicherung vom ${_formatBackupDate(backup.createdAt)} '
-          'wirklich dauerhaft gelöscht werden?',
-        ),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onSurface,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Abbrechen'),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(backgroundColor: AppTheme.deleteRed),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Löschen',
-              style: TextStyle(color: Colors.white),
+      builder: (dialogContext) {
+        final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          title: Text(
+            'Backup löschen?',
+            style: Theme.of(dialogContext).textTheme.bodyLarge?.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
             ),
           ),
-        ],
-      ),
+          content: Text(
+            'Soll die Sicherung vom ${_formatBackupDate(backup.createdAt)} '
+            'wirklich dauerhaft gelöscht werden?',
+            style: Theme.of(dialogContext).textTheme.labelSmall?.copyWith(
+              fontSize: 14,
+              height: 1.45,
+              color: isDark ? AppTheme.grey200 : AppTheme.grey800,
+            ),
+          ),
+          actions: [
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(dialogContext).colorScheme.onSurface,
+                side: BorderSide(
+                  color: isDark ? AppTheme.grey600 : AppTheme.grey400,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Abbrechen', style: TextStyle(fontSize: 14)),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                backgroundColor: AppTheme.deleteRed,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text(
+                'Löschen',
+                style: TextStyle(color: Colors.white, fontSize: 14),
+              ),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted || _backupBusy) return;
 
@@ -546,8 +596,98 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Widget _buildBackupActionButton({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback? onPressed,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = isDark ? AppTheme.btnBlue2 : AppTheme.secondaryBlue;
+    final borderColor = accentColor.withValues(alpha: isDark ? 0.55 : 0.45);
+    final backgroundColor = accentColor.withValues(alpha: isDark ? 0.14 : 0.08);
+    final titleColor = isDark ? Colors.white : Colors.black;
+    final subtitleColor = isDark ? AppTheme.grey300 : AppTheme.grey700;
+
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          alignment: Alignment.centerLeft,
+          backgroundColor: backgroundColor,
+          foregroundColor: accentColor,
+          side: BorderSide(color: borderColor, width: 1.2),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: accentColor),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: titleColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 12,
+                      color: subtitleColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right, size: 20, color: accentColor),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBackupItemIconButton({
+    required IconData icon,
+    required String tooltip,
+    required Color accentColor,
+    required VoidCallback? onPressed,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        foregroundColor: accentColor,
+        backgroundColor: accentColor.withValues(alpha: isDark ? 0.18 : 0.10),
+        side: BorderSide(
+          color: accentColor.withValues(alpha: isDark ? 0.55 : 0.45),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        minimumSize: const Size(38, 38),
+        padding: const EdgeInsets.all(7),
+      ),
+      icon: Icon(icon, size: 19),
+    );
+  }
+
   Widget _buildBackupSection() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hintTextStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+      fontSize: 12.5,
+      height: 1.4,
+      color: isDark ? AppTheme.grey300 : AppTheme.grey700,
+    );
+    final secondaryAccent = isDark ? AppTheme.btnBlue2 : AppTheme.secondaryBlue;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -562,7 +702,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   () => _backupSectionExpanded = !_backupSectionExpanded,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   child: Row(
                     children: [
                       Icon(
@@ -571,10 +714,10 @@ class _SettingsPageState extends State<SettingsPage> {
                         color: isDark ? AppTheme.grey300 : AppTheme.grey700,
                       ),
                       const SizedBox(width: 14),
-                      // Der Pfeil steht DIREKT rechts neben „Statistiken sichern“.
-                      // Sichtbare Pfeilfarbe ist unabhängig vom Icon-Theme.
                       Expanded(
-                        child: 
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
                               'Daten sichern',
                               style: Theme.of(context).textTheme.bodyMedium
@@ -583,14 +726,29 @@ class _SettingsPageState extends State<SettingsPage> {
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),
-                      ),
-                            Icon(
-                              _backupSectionExpanded
-                                  ? Icons.expand_less
-                                  : Icons.expand_more,
-                              size: 30,
-                              color: Theme.of(context).colorScheme.onSurface,
+                            const SizedBox(height: 3),
+                            Text(
+                              'Exportieren, importieren und lokal sichern',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: AppTheme.grey600,
+                                    fontSize: 13,
+                                  ),
                             ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      AnimatedRotation(
+                        turns: _backupSectionExpanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          Icons.keyboard_arrow_down,
+                          color: isDark ? AppTheme.grey300 : AppTheme.grey700,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -598,171 +756,247 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             if (_backupSectionExpanded) ...[
               const _SettingsDivider(),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text(
-                  'Vor der Deinstallation in „Downloads“ oder in der Cloud '
-                  'speichern. Die JSON-Datei enthält Spieler, Spiele, '
-                  'Teamaufteilung, Einstellungen und Event samt Bild. '
-                  'Sie ist unverschlüsselt. Bewahre sie geschützt auf.',
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Vor der Deinstallation in „Downloads“ oder in der Cloud '
+                      'speichern. Die JSON-Datei enthält Spieler, Spiele, '
+                      'Teamaufteilung, Einstellungen und Event samt Bild. '
+                      'Sie ist unverschlüsselt. Bewahre sie geschützt auf.',
+                      style: hintTextStyle,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildBackupActionButton(
+                      icon: Icons.file_upload_outlined,
+                      title: 'Backup exportieren',
+                      subtitle: 'Aktuellen Stand als Datei speichern',
+                      onPressed: _backupBusy ? null : _exportBackup,
+                    ),
+                    const SizedBox(height: 8),
+                    _buildBackupActionButton(
+                      icon: Icons.file_download_outlined,
+                      title: 'Backup importieren',
+                      subtitle: 'Datei prüfen und Wiederherstellung bestätigen',
+                      onPressed: _backupBusy ? null : _importBackup,
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        onPressed: _backupBusy ? null : _createManualBackup,
+                        icon: _backupBusy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.save_outlined,
+                                size: 20,
+                                color: Colors.white,
+                              ),
+                        label: const Text(
+                          'Lokal sichern',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.file_upload_outlined),
-                title: const Text('Backup exportieren'),
-                subtitle: const Text('Aktuellen Stand als Datei speichern'),
-                enabled: !_backupBusy,
-                onTap: _exportBackup,
-              ),
-              ListTile(
-                leading: const Icon(Icons.file_download_outlined),
-                title: const Text('Backup importieren'),
-                subtitle: const Text('Datei prüfen und Wiederherstellung bestätigen'),
-                enabled: !_backupBusy,
-                onTap: _importBackup,
               ),
               const _SettingsDivider(),
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: SizedBox(
                   width: double.infinity,
-                  child: TextButton.icon(
-                    onPressed: _backupBusy ? null : _createManualBackup,
-                    icon: _backupBusy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.save_outlined, color: Colors.white),
-                    label: const Text(
-                      'Lokal sichern',
-                      style: TextStyle(color: Colors.white),
+                  child: OutlinedButton(
+                    onPressed: () => setState(
+                      () => _backupsExpanded = !_backupsExpanded,
                     ),
-                  ),
-                ),
-              ),
-            const _SettingsDivider(),
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => setState(
-                  () => _backupsExpanded = !_backupsExpanded,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 15,
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.history, size: 25),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          _backupsLoading
-                              ? 'Backups werden geladen ...'
-                              : 'Gespeicherte Backups (${_backups.length})',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
+                    style: OutlinedButton.styleFrom(
+                      alignment: Alignment.centerLeft,
+                      backgroundColor: isDark
+                          ? AppTheme.grey700.withValues(alpha: 0.45)
+                          : Colors.white.withValues(alpha: 0.65),
+                      foregroundColor: isDark ? Colors.white : Colors.black,
+                      side: BorderSide(
+                        color: isDark ? AppTheme.grey600 : AppTheme.grey400,
                       ),
-                      Icon(
-                        _backupsExpanded
-                            ? Icons.keyboard_arrow_up
-                            : Icons.keyboard_arrow_down,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (_backupsExpanded) ...[
-              const _SettingsDivider(),
-              if (_backupsLoading)
-                const Padding(
-                  padding: EdgeInsets.all(18),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_backupsError != null)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(_backupsError!),
-                )
-              else if (_backups.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Noch keine Backups vorhanden.'),
-                )
-              else
-                for (final backup in _backups) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
                     child: Row(
                       children: [
                         Icon(
-                          backup.kind == StatsBackupKind.automatic
-                              ? Icons.update
-                              : Icons.inventory_2_outlined,
-                          size: 22,
+                          Icons.history,
+                          size: 20,
                           color: isDark ? AppTheme.grey300 : AppTheme.grey700,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _formatBackupDate(backup.createdAt),
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${backup.typeLabel} · '
-                                '${backup.playerCount} Spieler · '
-                                '${backup.gameCount} Spiele',
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(fontSize: 12, color: AppTheme.grey600),
-                              ),
-                            ],
+                          child: Text(
+                            _backupsLoading
+                                ? 'Backups werden geladen ...'
+                                : 'Gespeicherte Backups (${_backups.length})',
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Backup wiederherstellen',
-                          onPressed: _backupBusy
-                              ? null
-                              : () => _restoreBackup(backup),
-                          icon: const Icon(Icons.restore),
-                        ),
-                        IconButton(
-                          tooltip: 'Backup löschen',
-                          onPressed: _backupBusy
-                              ? null
-                              : () => _deleteBackup(backup),
-                          icon: const Icon(Icons.delete_outline),
+                        AnimatedRotation(
+                          turns: _backupsExpanded ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: Icon(
+                            Icons.keyboard_arrow_down,
+                            size: 22,
+                            color: isDark ? AppTheme.grey300 : AppTheme.grey700,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  if (backup != _backups.last) const _SettingsDivider(),
-                ],
-            ],
+                ),
+              ),
+              if (_backupsExpanded) ...[
+                if (_backupsLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_backupsError != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                    child: Text(
+                      _backupsError!,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 13,
+                        color: AppTheme.deleteRed,
+                      ),
+                    ),
+                  )
+                else if (_backups.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                    child: Text(
+                      'Noch keine Backups vorhanden.',
+                      style: hintTextStyle,
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                    child: Column(
+                      children: [
+                        for (final backup in _backups) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  backup.kind == StatsBackupKind.automatic
+                                      ? Icons.update
+                                      : Icons.inventory_2_outlined,
+                                  size: 20,
+                                  color: isDark
+                                      ? AppTheme.grey300
+                                      : AppTheme.grey700,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _formatBackupDate(backup.createdAt),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall
+                                            ?.copyWith(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${backup.typeLabel} · '
+                                        '${backup.playerCount} Spieler · '
+                                        '${backup.gameCount} Spiele',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall
+                                            ?.copyWith(
+                                              fontSize: 12,
+                                              color: isDark
+                                                  ? AppTheme.grey300
+                                                  : AppTheme.grey600,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _buildBackupItemIconButton(
+                                  icon: Icons.restore,
+                                  tooltip: 'Backup wiederherstellen',
+                                  accentColor: secondaryAccent,
+                                  onPressed: _backupBusy
+                                      ? null
+                                      : () => _restoreBackup(backup),
+                                ),
+                                const SizedBox(width: 6),
+                                _buildBackupItemIconButton(
+                                  icon: Icons.delete_outline,
+                                  tooltip: 'Backup löschen',
+                                  accentColor: AppTheme.deleteRed,
+                                  onPressed: _backupBusy
+                                      ? null
+                                      : () => _deleteBackup(backup),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (backup != _backups.last) const _SettingsDivider(),
+                        ],
+                      ],
+                    ),
+                  ),
+              ],
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
                 child: Text(
                   'Lokale Sicherung einmal pro '
                   'Kalendermonat beim Öffnen der App (bis zu 12 automatische '
                   'Backups). Manuelle Backups bleiben erhalten. '
                   'Die Sicherungen liegen im App-Speicher und werden beim '
                   'Deinstallieren in der Regel gelöscht.',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontSize: 13,
-                    color: isDark ? AppTheme.grey300 : AppTheme.grey700,
-                  ),
+                  style: hintTextStyle,
                 ),
               ),
             ],
