@@ -47,7 +47,7 @@ class StatsBackupService {
 
   static final StatsBackupService instance = StatsBackupService._();
 
-  static const int _formatVersion = 2;
+  static const int _formatVersion = 3;
   static const int _maxAutomaticBackups = 12;
   static const int _maxEventImageBytes = 20 * 1024 * 1024;
   static final RegExp _backupFilePattern = RegExp(
@@ -96,6 +96,7 @@ class StatsBackupService {
     // Diese Tabellen werden in älteren Installationen erst bei Bedarf erstellt.
     await AppSettingsService.instance.ensureSettingsTable();
     await DatabaseService.instance.getEventData();
+    await DatabaseService.instance.hasSavedTeamAnalysisSnapshot();
 
     final db = await DatabaseService.instance.database;
     final snapshot = await db.transaction((txn) async {
@@ -103,7 +104,9 @@ class StatsBackupService {
       final games = await txn.query('games', orderBy: 'id');
       final settings = await txn.query('app_settings', orderBy: 'key');
       final events = await txn.query('event_data', orderBy: 'id');
+      final teams = await txn.query('saved_team_analysis');
       return _BackupSnapshot(
+        savedTeams: teams.isEmpty ? null : teams.single,
         formatVersion: _formatVersion,
         players: players.map((r) => Map<String, Object?>.from(r)).toList(),
         games: games.map((r) => Map<String, Object?>.from(r)).toList(),
@@ -196,6 +199,7 @@ class StatsBackupService {
       'settings': snapshot.settings,
       'event': snapshot.event,
       'eventImage': snapshot.eventImage,
+      'savedTeams': snapshot.savedTeams,
     };
     final directory = await _backupDirectory();
     await _writeAtomically(File(p.join(directory.path, backupName)), utf8.encode(jsonEncode(payload)));
@@ -320,6 +324,12 @@ class StatsBackupService {
           await txn.insert('games', game);
         }
 
+        if (snapshot.formatVersion >= 3) {
+          await txn.delete('saved_team_analysis');
+          final teams = snapshot.savedTeams;
+          if (teams != null) await txn.insert('saved_team_analysis', teams);
+        }
+
         if (snapshot.formatVersion >= 2) {
           await txn.delete('app_settings');
           for (final setting in snapshot.settings) {
@@ -345,8 +355,10 @@ class StatsBackupService {
     return _decodeAndValidate(await file.readAsBytes());
   }
 
+  static const maxBackupBytes = 40 * 1024 * 1024;
+
   _CheckedBackup _decodeAndValidate(List<int> bytes) {
-    if (bytes.length > 40 * 1024 * 1024) {
+    if (bytes.length > maxBackupBytes) {
       throw const FormatException('Die Backup-Datei ist zu groß (max. 40 MB).');
     }
     final Object? decoded;
@@ -440,6 +452,7 @@ class StatsBackupService {
       payload: decoded,
       snapshot: _BackupSnapshot(
         formatVersion: metadata.formatVersion,
+        savedTeams: metadata.formatVersion >= 3 ? _validateTeams(decoded) : null,
         players: players,
         games: games,
         settings: settings,
@@ -449,9 +462,31 @@ class StatsBackupService {
     );
   }
 
+  Map<String, Object?>? _validateTeams(Map<String, dynamic> payload) {
+    if (!payload.containsKey('savedTeams')) {
+      throw const FormatException('Gespeicherte Teamaufteilung fehlt.');
+    }
+    final row = payload['savedTeams'];
+    if (row == null) return null;
+    final ids = <int>{};
+    final result = <String, Object?>{'id': 1};
+    for (final key in ['team_a', 'team_b']) {
+      if (row is! Map || row['id'] != 1 || row[key] is! String) {
+        throw const FormatException('Ungültige Teamaufteilung.');
+      }
+      final team = jsonDecode(row[key] as String);
+      if (team is! List ||
+          !team.every((id) => id is int && id > 0 && ids.add(id))) {
+        throw const FormatException('Ungültige Spieler-IDs in der Teamaufteilung.');
+      }
+      result[key] = jsonEncode(team);
+    }
+    return result;
+  }
+
   StatsBackup _parseMetadata(String fileName, Map<String, dynamic> json) {
     final version = json['formatVersion'];
-    if (version != 1 && version != _formatVersion) {
+    if (version is! int || version < 1 || version > _formatVersion) {
       throw const FormatException('Nicht unterstützte Backup-Version.');
     }
     final date = DateTime.tryParse(json['createdAt']?.toString() ?? '');
@@ -468,7 +503,7 @@ class StatsBackupService {
       kind: kind,
       playerCount: playerCount,
       gameCount: gameCount,
-      formatVersion: version as int,
+      formatVersion: version,
     );
   }
 
@@ -567,6 +602,7 @@ class _BackupSnapshot {
   final List<Map<String, Object?>> games;
   final List<Map<String, Object?>> settings;
   final Map<String, Object?>? event;
+  final Map<String, Object?>? savedTeams;
   Map<String, String>? eventImage;
 
   _BackupSnapshot({
@@ -576,5 +612,6 @@ class _BackupSnapshot {
     this.settings = const [],
     this.event,
     this.eventImage,
+    this.savedTeams,
   });
 }

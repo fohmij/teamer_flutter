@@ -1,5 +1,8 @@
 // VERSION 2026-11-14: Maximalspiele mit aufklappbarer ausführlicher Erklärung.
 // VERSION 2026-11-13: Einstellbare Begriffsersetzungen für den WhatsApp-Scan.
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:teamer/app_theme/app_theme.dart';
@@ -348,13 +351,76 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _exportBackup() async {
+    if (_backupBusy) return;
+    setState(() => _backupBusy = true);
+    try {
+      final service = StatsBackupService.instance;
+      final backup = await service.createManualBackup();
+      final bytes = await service.exportBackupBytes(backup);
+      if (!mounted) return;
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Teamer-Backup speichern',
+        fileName: 'Teamer_${backup.createdAt.toIso8601String().split('.').first.replaceAll(':', '-')}.json',
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        bytes: bytes,
+      );
+      if (path != null) {
+        _showBackupMessage(
+          'Exportiert: ${backup.playerCount} Spieler, ${backup.gameCount} Spiele. '
+          'Prüfe die Datei vor der Deinstallation über „Backup importieren“.',
+        );
+      }
+    } catch (error) {
+      _showBackupMessage('Export fehlgeschlagen: $error');
+    } finally {
+      if (mounted) {
+        setState(() => _backupBusy = false);
+        await _loadBackups();
+      }
+    }
+  }
+
+  Future<void> _importBackup() async {
+    if (_backupBusy) return;
+    setState(() => _backupBusy = true);
+    final StatsBackup backup;
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        dialogTitle: 'Teamer-Backup auswählen',
+        withReadStream: true,
+      );
+      if (result == null || !mounted) return;
+      final stream = result.files.single.readStream;
+      if (stream == null) {
+        throw const FormatException('Datei kann nicht gelesen werden.');
+      }
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in stream) {
+        if (bytes.length + chunk.length > StatsBackupService.maxBackupBytes) {
+          throw const FormatException('Backup ist größer als 40 MB.');
+        }
+        bytes.add(chunk);
+      }
+      backup = await StatsBackupService.instance.importBackupBytes(bytes.takeBytes());
+      if (mounted) await _loadBackups();
+    } catch (error) {
+      _showBackupMessage('Import fehlgeschlagen: $error');
+      return;
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
+    }
+    if (mounted) await _restoreBackup(backup);
+  }
+
   Future<void> _createManualBackup() async {
     if (_backupBusy) return;
     setState(() => _backupBusy = true);
     try {
       await StatsBackupService.instance.createManualBackup();
       await _loadBackups();
-      _showBackupMessage('Statistik-Backup wurde gespeichert.');
+      _showBackupMessage('Lokales Backup wurde gespeichert.');
     } catch (error) {
       _showBackupMessage('Backup konnte nicht erstellt werden: $error');
     } finally {
@@ -375,13 +441,16 @@ class _SettingsPageState extends State<SettingsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Statistiken wiederherstellen?'),
+        title: const Text('Backup wiederherstellen?'),
+        scrollable: true,
         content: Text(
           'Backup vom ${_formatBackupDate(backup.createdAt)}\n'
           '${backup.playerCount} Spieler · ${backup.gameCount} Spiele\n\n'
-          'Alle aktuell gespeicherten Spieler und Spiele werden durch '
-          'diesen Stand ersetzt. Eine Sicherheitskopie des jetzigen '
-          'Stands wird vorher automatisch angelegt.',
+          'Ersetzt Spieler und Spiele'
+          '${backup.includesAppData ? ", Einstellungen und Event samt Bild" : ""}'
+          '${backup.formatVersion >= 3 ? " sowie die gespeicherte Teamaufteilung" : ""}. '
+          'Vorher wird der aktuelle Stand lokal gesichert.\n\n'
+          'Bei „Abbrechen“ bleiben die aktuellen Daten unverändert.',
         ),
         actions: [
           TextButton(
@@ -407,8 +476,19 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() => _backupBusy = true);
     try {
       await StatsBackupService.instance.restoreBackup(backup);
+      var message = 'Daten wiederhergestellt.';
+      if (backup.includesAppData) {
+        try {
+          await appSettingsController.load();
+          await ReminderNotificationService.instance.syncWeeklyReminders(
+            appSettingsController.value.weeklyReminders,
+          );
+        } catch (_) {
+          message = 'Daten wiederhergestellt. Bitte App neu starten und Erinnerungen prüfen.';
+        }
+      }
       if (!mounted) return;
-      _showBackupMessage('Statistiken erfolgreich wiederhergestellt.');
+      _showBackupMessage(message);
       // Alle Seiten mit zwischengespeicherten Statistiken neu aufbauen.
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const HomePage()),
@@ -472,7 +552,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _SectionTitle('Statistik-Backups'),
+        const _SectionTitle('Backups'),
         _SettingsGroup(
           children: [
             Material(
@@ -518,6 +598,30 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             if (_backupSectionExpanded) ...[
               const _SettingsDivider(),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  'Vor der Deinstallation in „Downloads“ oder in der Cloud '
+                  'speichern. Die JSON-Datei enthält Spieler, Spiele, '
+                  'Teamaufteilung, Einstellungen und Event samt Bild. '
+                  'Sie ist unverschlüsselt. Bewahre sie geschützt auf.',
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.file_upload_outlined),
+                title: const Text('Backup exportieren'),
+                subtitle: const Text('Aktuellen Stand als Datei speichern'),
+                enabled: !_backupBusy,
+                onTap: _exportBackup,
+              ),
+              ListTile(
+                leading: const Icon(Icons.file_download_outlined),
+                title: const Text('Backup importieren'),
+                subtitle: const Text('Datei prüfen und Wiederherstellung bestätigen'),
+                enabled: !_backupBusy,
+                onTap: _importBackup,
+              ),
+              const _SettingsDivider(),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: SizedBox(
@@ -535,7 +639,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           )
                         : const Icon(Icons.save_outlined, color: Colors.white),
                     label: const Text(
-                      'Jetzt Backup erstellen',
+                      'Lokal sichern',
                       style: TextStyle(color: Colors.white),
                     ),
                   ),
@@ -650,7 +754,7 @@ class _SettingsPageState extends State<SettingsPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 child: Text(
-                  'Sichert alle Spieler und Spiele. Automatisch einmal pro '
+                  'Lokale Sicherung einmal pro '
                   'Kalendermonat beim Öffnen der App (bis zu 12 automatische '
                   'Backups). Manuelle Backups bleiben erhalten. '
                   'Die Sicherungen liegen im App-Speicher und werden beim '
