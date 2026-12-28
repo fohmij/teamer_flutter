@@ -447,7 +447,7 @@ class _SettingsPageState extends State<SettingsPage> {
           title: Text(
             'Backup wiederherstellen?',
             style: Theme.of(dialogContext).textTheme.bodyLarge?.copyWith(
-              fontSize: 18,
+              fontSize: 19,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -462,34 +462,26 @@ class _SettingsPageState extends State<SettingsPage> {
             'Bei „Abbrechen“ bleiben die aktuellen Daten unverändert.',
             style: Theme.of(dialogContext).textTheme.labelSmall?.copyWith(
               fontSize: 14,
-              height: 1.45,
+              height: 1.4,
               color: isDark ? AppTheme.grey200 : AppTheme.grey800,
             ),
           ),
           actions: [
             OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(dialogContext).colorScheme.onSurface,
+                foregroundColor: isDark ? Colors.white : Colors.black,
                 side: BorderSide(
-                  color: isDark ? AppTheme.grey600 : AppTheme.grey400,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+                  color: isDark ? AppTheme.grey400 : AppTheme.grey600,
                 ),
               ),
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Abbrechen', style: TextStyle(fontSize: 14)),
+              child: const Text('Abbrechen'),
             ),
             TextButton(
-              style: TextButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text(
                 'Wiederherstellen',
-                style: TextStyle(color: Colors.white, fontSize: 14),
+                style: TextStyle(color: Colors.white),
               ),
             ),
           ],
@@ -538,7 +530,7 @@ class _SettingsPageState extends State<SettingsPage> {
           title: Text(
             'Backup löschen?',
             style: Theme.of(dialogContext).textTheme.bodyLarge?.copyWith(
-              fontSize: 18,
+              fontSize: 19,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -547,35 +539,27 @@ class _SettingsPageState extends State<SettingsPage> {
             'wirklich dauerhaft gelöscht werden?',
             style: Theme.of(dialogContext).textTheme.labelSmall?.copyWith(
               fontSize: 14,
-              height: 1.45,
+              height: 1.4,
               color: isDark ? AppTheme.grey200 : AppTheme.grey800,
             ),
           ),
           actions: [
             OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(dialogContext).colorScheme.onSurface,
+                foregroundColor: isDark ? Colors.white : Colors.black,
                 side: BorderSide(
-                  color: isDark ? AppTheme.grey600 : AppTheme.grey400,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+                  color: isDark ? AppTheme.grey400 : AppTheme.grey600,
                 ),
               ),
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Abbrechen', style: TextStyle(fontSize: 14)),
+              child: const Text('Abbrechen'),
             ),
             TextButton(
-              style: TextButton.styleFrom(
-                backgroundColor: AppTheme.deleteRed,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
+              style: TextButton.styleFrom(backgroundColor: AppTheme.deleteRed),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text(
                 'Löschen',
-                style: TextStyle(color: Colors.white, fontSize: 14),
+                style: TextStyle(color: Colors.white),
               ),
             ),
           ],
@@ -596,60 +580,48 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Widget _buildBackupActionButton({
+  Widget _buildBackupOutlinedButton({
     required IconData icon,
-    required String title,
-    required String subtitle,
+    required String label,
     required VoidCallback? onPressed,
+    Widget? trailing,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accentColor = isDark ? AppTheme.btnBlue2 : AppTheme.secondaryBlue;
-    final borderColor = accentColor.withValues(alpha: isDark ? 0.55 : 0.45);
-    final backgroundColor = accentColor.withValues(alpha: isDark ? 0.14 : 0.08);
-    final titleColor = isDark ? Colors.white : Colors.black;
-    final subtitleColor = isDark ? AppTheme.grey300 : AppTheme.grey700;
+    final fgColor = isDark ? Colors.white : Colors.black;
+    final borderColor = isDark ? AppTheme.grey600 : AppTheme.grey400;
 
     return SizedBox(
       width: double.infinity,
+      height: 42,
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          alignment: Alignment.centerLeft,
-          backgroundColor: backgroundColor,
-          foregroundColor: accentColor,
-          side: BorderSide(color: borderColor, width: 1.2),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          foregroundColor: fgColor,
+          side: BorderSide(color: borderColor),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: accentColor),
-            const SizedBox(width: 12),
+            Icon(
+              icon,
+              size: 19,
+              color: isDark ? AppTheme.grey300 : AppTheme.grey700,
+            ),
+            const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: titleColor,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 12,
-                      color: subtitleColor,
-                    ),
-                  ),
-                ],
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: fgColor,
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            Icon(Icons.chevron_right, size: 20, color: accentColor),
+            if (trailing != null) ...[const SizedBox(width: 8), trailing],
           ],
         ),
       ),
@@ -659,35 +631,32 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _buildBackupItemIconButton({
     required IconData icon,
     required String tooltip,
-    required Color accentColor,
+    required Color backgroundColor,
     required VoidCallback? onPressed,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        foregroundColor: accentColor,
-        backgroundColor: accentColor.withValues(alpha: isDark ? 0.18 : 0.10),
-        side: BorderSide(
-          color: accentColor.withValues(alpha: isDark ? 0.55 : 0.45),
+    return SizedBox(
+      width: 34,
+      height: 34,
+      child: IconButton(
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        style: TextButton.styleFrom(
+          backgroundColor: backgroundColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        minimumSize: const Size(38, 38),
-        padding: const EdgeInsets.all(7),
+        onPressed: onPressed,
+        icon: Icon(icon, size: 19, color: Colors.white),
       ),
-      icon: Icon(icon, size: 19),
     );
   }
 
   Widget _buildBackupSection() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hintTextStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-      fontSize: 12.5,
+      fontSize: 13,
       height: 1.4,
       color: isDark ? AppTheme.grey300 : AppTheme.grey700,
     );
-    final secondaryAccent = isDark ? AppTheme.btnBlue2 : AppTheme.secondaryBlue;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -769,30 +738,26 @@ class _SettingsPageState extends State<SettingsPage> {
                       style: hintTextStyle,
                     ),
                     const SizedBox(height: 12),
-                    _buildBackupActionButton(
+                    _buildBackupOutlinedButton(
                       icon: Icons.file_upload_outlined,
-                      title: 'Backup exportieren',
-                      subtitle: 'Aktuellen Stand als Datei speichern',
+                      label: 'Backup exportieren',
                       onPressed: _backupBusy ? null : _exportBackup,
                     ),
                     const SizedBox(height: 8),
-                    _buildBackupActionButton(
+                    _buildBackupOutlinedButton(
                       icon: Icons.file_download_outlined,
-                      title: 'Backup importieren',
-                      subtitle: 'Datei prüfen und Wiederherstellung bestätigen',
+                      label: 'Backup importieren',
                       onPressed: _backupBusy ? null : _importBackup,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
+                      height: 42,
                       child: TextButton.icon(
                         style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                         ),
                         onPressed: _backupBusy ? null : _createManualBackup,
@@ -807,7 +772,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               )
                             : const Icon(
                                 Icons.save_outlined,
-                                size: 20,
+                                size: 19,
                                 color: Colors.white,
                               ),
                         label: const Text(
@@ -815,7 +780,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -826,59 +791,21 @@ class _SettingsPageState extends State<SettingsPage> {
               const _SettingsDivider(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => setState(
-                      () => _backupsExpanded = !_backupsExpanded,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      alignment: Alignment.centerLeft,
-                      backgroundColor: isDark
-                          ? AppTheme.grey700.withValues(alpha: 0.45)
-                          : Colors.white.withValues(alpha: 0.65),
-                      foregroundColor: isDark ? Colors.white : Colors.black,
-                      side: BorderSide(
-                        color: isDark ? AppTheme.grey600 : AppTheme.grey400,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 11,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.history,
-                          size: 20,
-                          color: isDark ? AppTheme.grey300 : AppTheme.grey700,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _backupsLoading
-                                ? 'Backups werden geladen ...'
-                                : 'Gespeicherte Backups (${_backups.length})',
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                        ),
-                        AnimatedRotation(
-                          turns: _backupsExpanded ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 180),
-                          child: Icon(
-                            Icons.keyboard_arrow_down,
-                            size: 22,
-                            color: isDark ? AppTheme.grey300 : AppTheme.grey700,
-                          ),
-                        ),
-                      ],
+                child: _buildBackupOutlinedButton(
+                  icon: Icons.history,
+                  label: _backupsLoading
+                      ? 'Backups werden geladen ...'
+                      : 'Gespeicherte Backups (${_backups.length})',
+                  onPressed: () => setState(
+                    () => _backupsExpanded = !_backupsExpanded,
+                  ),
+                  trailing: AnimatedRotation(
+                    turns: _backupsExpanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(
+                      Icons.keyboard_arrow_down,
+                      size: 20,
+                      color: isDark ? AppTheme.grey300 : AppTheme.grey700,
                     ),
                   ),
                 ),
@@ -915,7 +842,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       children: [
                         for (final backup in _backups) ...[
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            padding: const EdgeInsets.symmetric(vertical: 7),
                             child: Row(
                               children: [
                                 Icon(
@@ -965,7 +892,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 _buildBackupItemIconButton(
                                   icon: Icons.restore,
                                   tooltip: 'Backup wiederherstellen',
-                                  accentColor: secondaryAccent,
+                                  backgroundColor: AppTheme.primaryBlue,
                                   onPressed: _backupBusy
                                       ? null
                                       : () => _restoreBackup(backup),
@@ -974,7 +901,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 _buildBackupItemIconButton(
                                   icon: Icons.delete_outline,
                                   tooltip: 'Backup löschen',
-                                  accentColor: AppTheme.deleteRed,
+                                  backgroundColor: AppTheme.deleteRed,
                                   onPressed: _backupBusy
                                       ? null
                                       : () => _deleteBackup(backup),
